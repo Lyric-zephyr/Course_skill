@@ -5,30 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{TITLE}}</title>
   <style>
-    :root { color: #202b30; background: #f5f6f3; }
+    :root { color-scheme: light; color: #272637; background: #faf8f4; }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 1.05rem/1.85 "Songti SC", "Noto Serif CJK SC", serif; overflow-wrap: anywhere; }
-    main { max-width: 48rem; margin: 2rem auto; padding: clamp(1rem, 5vw, 3rem); background: #fff; border-top: .3rem solid #24685a; }
-    h1, h2, h3, summary { font-family: "Source Sans 3", system-ui, sans-serif; line-height: 1.45; }
-    h1 { margin: 0 0 1.4rem; font-size: clamp(1.65rem, 5vw, 2.3rem); }
-    h2 { margin: 1.7rem 0 .6rem; font-size: 1.3rem; color: #21594e; }
-    h3 { font-size: 1.1rem; }
-    p, ol, ul { margin: .65rem 0; }
-    li + li { margin-top: .55rem; }
-    math[display="block"] { max-width: 100%; overflow-x: auto; padding: .5rem 0; }
-    @page { size: A4; margin: 22mm 20mm; }
-    @media print {
-      :root { background: white; }
-      main { max-width: none; border: 0; margin: 0; padding: 0; }
-      h1, h2, h3 { break-after: avoid; }
-      p { orphans: 3; widows: 3; }
-    }
+    body { margin: 0; font: 1rem/1.7 "Source Sans 3", system-ui, sans-serif; overflow-wrap: anywhere; }
+    main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+    header { border-bottom: 2px solid currentColor; margin-bottom: 1.5rem; }
+    h1 { font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.04em; margin: .3em 0; }
+    h2, h3 { line-height: 1.4; margin: 0 0 .65em; }
+    h2 { font-size: 1.35rem; }
+    h3 { font-size: 1.08rem; margin-top: 1em; }
+    .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+    section { --ink: #443276; --tint: #f1ecfb; padding: clamp(1rem, 3vw, 1.7rem); background: white; border: 1px solid #d8d5d0; border-top: 5px solid var(--ink); border-radius: .9rem; min-width: 0; }
+    section[data-tone="experiment"] { --ink: #145c57; --tint: #e3f3ed; }
+    section[data-tone="reason"] { --ink: #863e29; --tint: #fff0e3; }
+    section[data-tone="result"] { --ink: #304d86; --tint: #ebf1ff; }
+    .wide { grid-column: 1 / -1; }
+    h2, summary { color: var(--ink); }
+    fieldset { border: 0; padding: 0; margin: 1em 0; }
+    legend { font-weight: 650; margin-bottom: .45rem; }
+    label { display: inline-flex; align-items: center; gap: .45em; padding: .45em .8em; margin: .15em .25em .15em 0; background: var(--tint); border-radius: .5em; cursor: pointer; }
+    input { accent-color: var(--ink); }
+    [data-feedback] { margin-top: .8rem; padding: .8rem 1rem; background: var(--tint); border-left: 3px solid var(--ink); }
+    summary { cursor: pointer; font-weight: 650; padding: .4em 0; }
+    li + li { margin-top: .45rem; }
+    math[display="block"] { max-width: 100%; overflow-x: auto; }
+    @media (max-width: 42rem) { .board { grid-template-columns: 1fr; } }
+    @media print { main { padding: 0; } .board { display: block; } section { margin-bottom: 1rem; } }
   </style>
 </head>
 <body>
   <main>
-    <h1>{{TITLE}}</h1>
-    {{SECTIONS}}
+    <header><h1>{{TITLE}}</h1></header>
+    <div class="board">{{SECTIONS}}</div>
   </main>
+  <script>
+    for (const group of document.querySelectorAll('fieldset[data-choice]')) {
+      const output = group.querySelector('[data-feedback]');
+      function update() {
+        const choice = group.querySelector('input:checked');
+        if (choice) output.textContent = choice.dataset.reply;
+      }
+      group.addEventListener('change', update);
+      update();
+    }
+  </script>
 </body>
 </html>
