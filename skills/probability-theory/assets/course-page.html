@@ -16,10 +16,10 @@
       font-display: swap;
     }
     button, input, select, textarea { font: inherit; }
-    :root { color-scheme: light; color: #272637; background: #d7e5ee; }
+    :root { color-scheme: light; color: #283139; background: #dce2e5; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; font: 1rem/1.7 "ShanHaiJing", system-ui, sans-serif;
-      background: #d7e5ee; overflow-wrap: anywhere; }
+      background: #dce2e5; overflow-wrap: anywhere; }
     main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
     header { border-bottom: 2px solid currentColor; margin-bottom: 1.5rem; }
     h1 { font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.04em; margin: .3em 0; }
@@ -28,17 +28,17 @@
     h3 { font-size: 1.08rem; margin-top: 1em; }
     .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
     section {
-      --ink: #443276; --tint: #f1ecfb; position: relative; min-width: 0;
+      --ink: #4a5865; --tint: #e6eaed; position: relative; min-width: 0;
       padding: clamp(1rem, 3vw, 1.7rem); background: rgb(255 255 255 / 33%);
       border: 1px solid rgb(255 255 255 / 90%); border-radius: 1.35rem;
-      box-shadow: inset 2px 2px 1px white, inset -2px -2px 2px rgb(135 161 196 / 47%),
-        inset -4px -4px 1px rgb(255 255 255 / 62%), 0 6px 18px rgb(47 73 104 / 13%);
+      box-shadow: inset 2px 2px 1px white, inset -2px -2px 2px rgb(145 159 169 / 47%),
+        inset -4px -4px 1px rgb(255 255 255 / 62%), 0 6px 18px rgb(59 72 82 / 13%);
     }
-    section[data-tone="experiment"] { --ink: #145c57; --tint: #e3f3ed; }
-    section[data-tone="reason"] { --ink: #863e29; --tint: #fff0e3; }
-    section[data-tone="result"] { --ink: #304d86; --tint: #ebf1ff; }
+    section[data-tone="experiment"] { --ink: #405858; --tint: #e1e8e6; }
+    section[data-tone="reason"] { --ink: #58566a; --tint: #e8e7ec; }
+    section[data-tone="result"] { --ink: #43596a; --tint: #e2e8eb; }
     @supports ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
-      section { -webkit-backdrop-filter: blur(12px) saturate(115%); backdrop-filter: blur(12px) saturate(115%); }
+      section { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
     }
     .key-formula { width: fit-content; max-width: 100%; overflow-x: auto; padding: .45rem .85rem; margin: .7rem 0; border: 1.5px solid var(--ink); border-radius: .55rem; background: var(--tint); }
     .wide { grid-column: 1 / -1; }

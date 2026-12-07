@@ -5,7 +5,7 @@ description: 面向大学概率论课程，按指定章节梳理知识、生成�
 description_zh: 大学概率论分章讲解、习题生成与错题诊断。
 description_en: Explain undergraduate probability, generate practice problems with solutions, and diagnose mistakes in student work.
 category: education
-version: 2.2.4
+version: 2.2.5
 compatibility: Python 3 用于将字体嵌入离线 HTML。
 author: Course_skill
 delivery: managed
@@ -42,7 +42,7 @@ delivery: managed
 - 练习题号后直接接题干，例如「2. 已知两枚骰子的点数和为 8，第一枚为 6 的概率是多少？」。题号旁不标知识点、考点或解法；在对应解析中再说明所用方法。
 - 每页选两到三个最重要的不同公式，在首次讲解处用 `<div class="key-formula">…</div>` 加框。若只有一个核心公式就只框一个。中间代入、重复公式和普通答案用常规排版；练习页把公式框放在对应解析里，保留先作答的体验。
 - 玻璃质感集中在内容面板：页面采用纯色底，面板用固定透明度的单色填充，文字保持不透明。整页背景保持同一纯色，不叠加装饰色块、图案或渐变。用细边框与内侧反光表现玻璃厚度，卡片角落留白，不添加星芒或闪烁装饰。标题、正文、按钮使用同一套汉仪国图创新山海经 75简字体，层级靠字号、字重和间距区分，数学符号沿用原生数学字体。
-- 按内容组织区块和留白。按题材搭配至少两种清晰可辨的强调色，可调整模板色值。section 可设 data-tone 为 experiment、reason 或 result；同类操作配色一致，状态同时用文字表达。在窄屏上按阅读顺序单列排列。
+- 按内容组织区块和留白。全页采用低饱和冷色调。以雾蓝灰作底，从灰蓝、灰青、灰紫中搭配至少两种强调色；图表、公式框、选项和交互反馈沿用这套配色，以明度和文字区分状态。section 可设 data-tone 为 experiment、reason 或 result；同类操作配色一致，状态同时用文字表达。在窄屏上按阅读顺序单列排列。
 - 页面与交付回复直接写题设、操作和结果。条件影响结论时说明具体影响，材料缺失时指出需要补充的那一项。删去免责声明、能力辩解和泛泛的风险提醒。
 - 交付前检查初始状态、操作后的内容变化、题号与反馈对应关系，以及窄屏阅读顺序。用键盘也应能选择、展开和阅读反馈。
 
