@@ -5,9 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{TITLE}}</title>
   <style>
+    /* 汉仪国图创新山海经 75简. Copyright (C) 2025 Beijing Hanyi Innovation Technology Co.,Ltd.
+       Proprietary font; web embedding and redistribution require the corresponding permission.
+       Font terms: http://hanyi.com.cn/law.php */
+    @font-face {
+      font-family: "ShanHaiJing";
+      src: url(assets/shanhaijing.ttf) format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    button, input, select, textarea { font: inherit; }
     :root { color-scheme: light; color: #272637; background: #d7e5ee; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; font: 1rem/1.7 system-ui, sans-serif;
+    body { margin: 0; min-height: 100vh; font: 1rem/1.7 "ShanHaiJing", system-ui, sans-serif;
       background: #d7e5ee; overflow-wrap: anywhere; }
     main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
     header { border-bottom: 2px solid currentColor; margin-bottom: 1.5rem; }
