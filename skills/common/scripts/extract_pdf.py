@@ -79,7 +79,7 @@ def extract_text(pdf_path, log=None, use_cache=True, refresh=False, cache_dir=No
             raise RuntimeError("扫描教材自动 OCR 需要 Windows PowerShell；请先为 PDF 添加文字层后重试。")
         if scanned:
             log(f"检测到 {len(scanned)} 个无文字层页面，开始本地 OCR；成功后保存识别缓存。")
-        script = Path(__file__).with_name("ocr_windows.ps1")
+        script = Path(__file__).with_name("Ocr_windows.ps1")
         for start in range(0, len(scanned), 16):
             batch = scanned[start:start + 16]
             with tempfile.TemporaryDirectory(prefix="math-comp-ocr-") as directory:
