@@ -55,7 +55,7 @@ def generate_cli(backend, model, prompt, base_dir, timeout):
             reader.start()
             start = last_notice = time.monotonic()
             phase, failure = "等待 Codex 响应", ""
-            print("[CLI] 已启动 Codex，生成过程中每 10 分钟更新一次等待状态。", flush=True)
+            print(f"[CLI] 已启动 Codex，调用模型：{model}；每 10 分钟更新一次等待状态。", flush=True)
             try:
                 while True:
                     elapsed = time.monotonic() - start

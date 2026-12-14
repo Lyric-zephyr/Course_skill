@@ -109,7 +109,7 @@ export default function App() {
     const available = options.providers[ai]
     const remembered = modeMemory.current[ai]
     const mode = run_mode || (available.includes(remembered) ? remembered : available.includes('CLI') ? 'CLI' : available[0])
-    const model = modelMemory.current[`${ai}:${mode}`] ?? (mode === 'API' ? options.api_defaults[ai] : options.cli_models[0])
+    const model = modelMemory.current[`${ai}:${mode}`] ?? (mode === 'API' ? options.api_defaults[ai] : options.defaults.model)
     try { localStorage.setItem('math-comp-models-v1', JSON.stringify(modelMemory.current)); localStorage.setItem('math-comp-modes-v1', JSON.stringify(modeMemory.current)) } catch { /* Preferences remain in memory. */ }
     update({ ai, run_mode: mode, model }); setKey(current => current === key ? '' : current)
   }

@@ -283,7 +283,7 @@ Doubao. Options include `--output-format word|pdf|md|html`,
 
 Default model IDs, and the list of Codex CLI models in the settings panel, are
 kept in [models.json](models.json). Edit that file when providers release new
-models.
+models. `cli_default` sets the initial CLI model independently of the list order.
 
 If the app can't find tools you installed somewhere unusual, tell it where they
 are before launching:

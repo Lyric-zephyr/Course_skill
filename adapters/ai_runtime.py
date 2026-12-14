@@ -18,6 +18,7 @@ else:
 
 
 MODELS = json.loads((Path(__file__).resolve().parent.parent / "models.json").read_text(encoding="utf-8"))
+DEFAULT_CLI_MODEL = MODELS.get("cli_default", MODELS["cli"][0])
 API_SETTINGS = {
     "codex": ("OPENAI_API_KEY", "OPENAI_BASE_URL", "https://api.openai.com/v1", "OPENAI_MODEL", MODELS["api"]["codex"]),
     "dsh": ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "https://api.deepseek.com", "DEEPSEEK_MODEL", MODELS["api"]["dsh"]),
@@ -89,7 +90,7 @@ def add_runtime_arguments(parser):
     parser.add_argument("--provider", choices=tuple(API_SETTINGS), required=True, help="codex、dsh（DeepSeek）或 doubao（豆包）")
     parser.add_argument("--run-mode", choices=("GUI", "CLI", "API"), help="默认：codex 为 CLI，其余为 API")
     parser.add_argument("--api-model", help="API 模型 ID；豆包也可填写推理接入点 ID")
-    parser.add_argument("--cli-model", default=MODELS["cli"][0], help="Codex CLI 模型名称")
+    parser.add_argument("--cli-model", default=DEFAULT_CLI_MODEL, help="Codex CLI 模型名称")
     parser.add_argument("--timeout", type=int, default=1200, help="等待 AI 完成的最长秒数")
     parser.add_argument("--prompt-file", type=Path, help="读取 UTF-8 提示词文件，避免命令行长度限制")
     parser.add_argument("--task-mode", choices=("summary", "practice"), help="为直接运行适配器加载对应 skill 规则")

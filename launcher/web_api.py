@@ -19,11 +19,11 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from adapters.ai_runtime import API_SETTINGS, MODELS, RUN_MODES, api_model, list_api_models, validate_api_configuration
+from adapters.ai_runtime import API_SETTINGS, DEFAULT_CLI_MODEL, MODELS, RUN_MODES, api_model, list_api_models, validate_api_configuration
 from adapters.skill_rules import MODULE_RULES, SUBJECT_MODULES, batch_chapters
 from launcher.task_service import AI_PROVIDERS, BASE_DIR, SUBJECTS, TaskService
 
-DEFAULTS = {"subject": SUBJECTS[0], "ai": "GPT (Codex)", "run_mode": "CLI", "model": MODELS["cli"][0], "mode": "总结知识点", "chapter": next(iter(MODULE_RULES)), "output_format": "pdf", "pdf_engine": "browser"}
+DEFAULTS = {"subject": SUBJECTS[0], "ai": "GPT (Codex)", "run_mode": "CLI", "model": DEFAULT_CLI_MODEL, "mode": "总结知识点", "chapter": next(iter(MODULE_RULES)), "output_format": "pdf", "pdf_engine": "browser"}
 TERMINAL = {"succeeded", "partial", "failed"}
 
 class Settings(BaseModel):
@@ -31,7 +31,7 @@ class Settings(BaseModel):
     subject: str = DEFAULTS["subject"]
     ai: str = DEFAULTS["ai"]
     run_mode: str = "CLI"
-    model: str = Field(default=MODELS["cli"][0], max_length=300)
+    model: str = Field(default=DEFAULT_CLI_MODEL, max_length=300)
     mode: str = "总结知识点"
     chapter: str = DEFAULTS["chapter"]
     output_format: str = "pdf"
