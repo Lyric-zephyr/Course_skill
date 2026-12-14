@@ -1,14 +1,14 @@
 # 资料读取与优先级
 
-共同资料库：[Assistant_course](https://github.com/Lyric-zephyr/Assistant_course)，默认在线读取 `main` 分支。科目英文目录名与仓库一致，用户无需克隆或额外下载资料包。
+数学竞赛、复变函数、概率统计统一读取 GitHub 上的 [Assistant_course](https://github.com/Lyric-zephyr/Assistant_course) 的 `main` 分支。科目英文目录名与仓库一致。
 
 程序通过 `adapters/course_sources.py` 实际获取正文并附入提示词，GPT、豆包和 DSH 共用；不能只把网址交给没有联网能力的模型。独立使用 Skill 且具备联网工具时，先读取相应目录的 `index.json` 或 `manifest.json`，选择当前模块正文；文件直链为 `https://raw.githubusercontent.com/Lyric-zephyr/Assistant_course/main/<文件路径>`。没有索引时通过 GitHub 文件目录查找，不将仓库首页当教材正文。
 
-只按需读取相关 Markdown/TXT，不下载全库或 PDF，不将题目、教材或资料副本放入 Course_Skill。相关索引和正文仅在当前服务进程内短暂复用，约 5 分钟刷新，不落地保存。在线读取失败如实说明，尝试项目同级 `Assistant_course/`，再按科目规则补足；设置 `COURSE_SKILL_LIBRARY` 可主动选择本地资料库。
+只按需读取相关 Markdown/TXT。索引和正文可在当前进程内短暂复用，约 5 分钟刷新。遇到 GitHub 连接或读取错误时，每个模块最多尝试三次。三次失败或库中没有相关正文时，直接依据已有教材、科目规则和自身知识生成。
 
-知识总结：先读用户投入 `local_textbook/` 的相关 PDF 文本，再读 GitHub 资料库的 `Course/<科目英文名>/`，最后以模型自身知识补全。没有教材或库目录也应正常生成，不要求补传。总结不读取 `Practice/`、竞赛试卷或 MIT 题目。
+知识总结先读用户投入 `local_textbook/` 的相关 PDF 文本，再读资料库的 `Course/<科目英文名>/`，最后以模型自身知识补全。没有教材或库目录也应正常生成，不要求补传。总结不读取 `Practice/`、竞赛试卷或 MIT 题目。
 
-习题：优先读取并改编 GitHub 资料库的 `Practice/<科目英文名>/` 中对应章节的题目、答案，用户教材与 `Course/` 补充范围和条件；资料不足时才用科目指定的网站。复变函数的第二来源是 MIT OCW。只附网址不代表已经读取正文，不能声称参考过未实际取得的题目。
+习题优先改编资料库的 `Practice/<科目英文名>/` 中实际取得的题目和答案。用户教材补充范围和条件。资料不足时使用原创模拟题。仅对实际取得并用于改编的正文标注“改编”。
 
 普通习题通过 `Chapters/` 按学习模块归类，原始题目只存一份。完整真题保留届次、年份、原卷题号与答案；可参考其中相关题目的方法、结构和难度改编章节题，不能整卷照搬或夹带其他模块。`topic_spans` 标记的原文行段用于筛选；关键词标签是检索线索，不等于题目已校订或确定不超纲。题目与答案按资料组关联时，须再核对原题号，不能把相邻答案硬配给题干。改编后重新求解并核验答案。
 

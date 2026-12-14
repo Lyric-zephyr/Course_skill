@@ -16,7 +16,7 @@ from adapters.problem_sources import open_source_index
 from adapters.course_sources import _excerpts as textbook_excerpts
 
 BASE_DIR = str(Path(__file__).resolve().parent.parent)
-SUBJECTS = ("数学竞赛", "复变函数")
+SUBJECTS = tuple(SUBJECT_MODULES)
 AI_PROVIDERS = {"GPT (Codex)": "codex", "DeepSeek (DSH)": "dsh", "豆包": "doubao"}
 ADAPTER = str(Path(BASE_DIR) / "adapters" / "run.py")
 
@@ -191,7 +191,7 @@ class TaskService:
             output_dir = os.path.join(BASE_DIR, "output")
             os.makedirs(output_dir, exist_ok=True)
             textbook_files = sorted(glob.glob(os.path.join(BASE_DIR, "local_textbook", "*.pdf")))
-            extract_script = os.path.join(BASE_DIR, "skills", "Common", "scripts", "extract_pdf.py")
+            extract_script = os.path.join(BASE_DIR, "skills", "common", "scripts", "extract_pdf.py")
             env = os.environ.copy()
             env["PYTHONIOENCODING"] = "utf-8"
 
@@ -230,15 +230,15 @@ class TaskService:
                 finally:
                     self.progress(5 + 20 * (book_index + 1) / len(textbook_files), "教材读取阶段完成")
             self.progress(25, "准备生成正文")
-            if not textbook_texts:
-                self.log("没有可用的用户教材文本，将在线读取 GitHub Assistant_course 对应资料；不足部分由 AI 知识补齐。", "[WARN]")
+            if textbook_files and not textbook_texts:
+                self.log("教材 PDF 未提取到可用正文。", "[WARN]")
 
             for i, chap in enumerate(chapters):
                 if self.stopping:
                     break
                 self.emit("module", {"chapter": chap, "status": "running"})
                 task_start, task_share = 25 + 75 * i / total, 75 / total
-                self.progress(task_start, f"模块 {i + 1}/{total} · 整理参考资料")
+                self.progress(task_start, f"模块 {i + 1}/{total} · 读取 GitHub 参考资料")
                 self.log(f"队列进度 [{i+1}/{total}] 开始处理: {chap}", "[QUEUE]")
                 try:
                     keywords = ALL_MODULE_RULES[chap][1]
@@ -252,7 +252,7 @@ class TaskService:
                     prompt_context = "\n\n".join(references)[:20000]
                     if textbook_texts and not prompt_context:
                         self.log(f"未找到与 {chap} 匹配的教材片段。", "[WARN]")
-                    prompt = build_prompt(mode, chap, prompt_context, log=lambda message: self.log(message, "[SOURCE]" if mode == "练习" else "[RULE]"))
+                    prompt = build_prompt(mode, chap, prompt_context, log=lambda message: self.log(message, "[SOURCE]"))
                     safe_name = f"{mode}_{chap}".replace("：", "_").replace(" ", "")
                     cmd = [sys.executable, "-u", ADAPTER, "", os.path.join(output_dir, safe_name), "--provider", AI_PROVIDERS[ai]]
                     if run_mode == "CLI":
@@ -279,6 +279,8 @@ class TaskService:
                                     value, stage = progress
                                     self.progress(task_start + task_share * value / 100,
                                             f"模块 {i + 1}/{total} · {stage}")
+                                elif line.startswith("[ACTIVITY] "):
+                                    self.progress(None, f"模块 {i + 1}/{total} · {line[len('[ACTIVITY] '):].strip()}")
                                 elif not self.artifact_line(line, chap):
                                     self.log(line.rstrip())
                             return_code = process.wait()

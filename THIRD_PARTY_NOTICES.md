@@ -8,8 +8,8 @@ listed below.
 
 | Component | License | Included notice |
 | --- | --- | --- |
-| [KaTeX](https://katex.org/), including bundled math fonts | MIT | [LICENSE-KaTeX.txt](skills/Common/assets/web/LICENSE-KaTeX.txt) |
-| [Marked](https://marked.js.org/) | MIT | [LICENSE-Marked.txt](skills/Common/assets/web/LICENSE-Marked.txt) |
+| [KaTeX](https://katex.org/), including bundled math fonts | MIT | [LICENSE-KaTeX.txt](skills/common/assets/web/LICENSE-KaTeX.txt) |
+| [Marked](https://marked.js.org/) | MIT | [LICENSE-Marked.txt](skills/common/assets/web/LICENSE-Marked.txt) |
 
 Keep these notices when redistributing the corresponding JavaScript, CSS,
 fonts, or exported standalone HTML containing those assets.
@@ -30,7 +30,7 @@ Python dependencies under their respective MIT/BSD licenses.
 The frontend bundles the maintainer-provided **HYGuoTuChuangXinShanHaiJing 75J**
 (汉仪国图创新山海经 75简) font, loaded from the app so users do not need to install it.
 The original font is kept at
-`frontend/src/assets/fonts/HYGuoTuChuangXinShanHaiJing75J.ttf`; frontend builds
+`frontend/src/assets/fonts/hyguotuchuangxinshanhaijing75j.ttf`; frontend builds
 include a copy under `frontend/dist/assets/`.
 
 Copyright (C) 2025 Beijing Hanyi Innovation Technology Co.,Ltd.
@@ -72,5 +72,5 @@ repository:
 `local_textbook/`, `local_problems/`, and `output/` are local runtime data and
 are excluded from version control. Publicly accessible competition PDFs are
 not bundled or assigned an open license by this project. See the
-[source-access notes](skills/Mathematics_Competition/references/source_access.md) for
+[source-access notes](skills/mathematics_competition/references/source_access.md) for
 runtime access behavior and restrictions.

@@ -1,11 +1,10 @@
-"""Read subject material from the public GitHub library, with optional local/offline use."""
+"""Read subject material from the public Assistant_course GitHub library."""
 
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
-from html.parser import HTMLParser
+from http.client import HTTPException
 import json
-import os
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import re
 import time
 import urllib.error
@@ -17,16 +16,12 @@ if __package__:
 else:
     from skill_rules import SUBJECT_DIRS, SUBJECT_MODULES
 
-ROOT = Path(__file__).resolve().parent.parent
-LIBRARY_REPO = "https://github.com/Lyric-zephyr/Assistant_course"
 LIBRARY_RAW = "https://raw.githubusercontent.com/Lyric-zephyr/Assistant_course/main/"
 LIBRARY_TREE = "https://api.github.com/repos/Lyric-zephyr/Assistant_course/git/trees/main?recursive=1"
-OCW = "https://ocw.mit.edu"
-OCW_COURSE = OCW + "/courses/18-04-complex-variables-with-applications-spring-2018/"
-
-
-def library_root():
-    return Path(os.environ.get("COURSE_SKILL_LIBRARY") or ROOT.parent / "Assistant_course").expanduser().resolve()
+GITHUB_ATTEMPTS = 3
+GITHUB_READ_ERRORS = (OSError, ValueError, HTTPException)
+EXAM_QUESTION_ROLES = ("Questions", "Questions_and_Solutions", "Questions_Recall")
+PROBABILITY_LATER_CHAPTERS = {"08_Hypothesis_Testing", "09_ANOVA_and_Regression"}
 
 
 def _score(text, keywords):
@@ -61,12 +56,16 @@ def _material_rank(path, item, keywords, module=None):
 
 def _module_key(subject, chapter):
     rule = SUBJECT_MODULES[subject].get(chapter)
-    return Path(rule[0]).stem if rule and "comprehensive" not in rule[0] else None
+    # The materials index uses lowercase module IDs.
+    key = PurePosixPath(rule[0]).stem.lower() if rule else ""
+    return key if key and "comprehensive" not in key else None
 
 
-def _select_materials(records, keywords, module, limit=12):
+def _select_materials(records, keywords, module):
     eligible = [(path, item) for path, item in records.items()
                 if item.get("kind") != "archive"
+                and ("Probability_and_Statistics" not in PurePosixPath(path).parts
+                     or PROBABILITY_LATER_CHAPTERS.isdisjoint(PurePosixPath(path).parts))
                 and (not module or not item.get("modules") or module in item["modules"])]
     ranked = sorted(eligible, key=lambda record: _material_rank(
         PurePosixPath(str(record[0])), record[1], keywords, module), reverse=True)
@@ -85,6 +84,20 @@ def _select_materials(records, keywords, module, limit=12):
         if paper is not None:
             ordered.remove(paper)
             ordered.insert(1, paper)
+    # Probability papers use the exam kind. Keep recent papers with answers
+    # within the input budget, alongside the first relevant chapter exercise.
+    exams = [record for record in ordered
+             if record[1].get("kind") == "exam" and record[1].get("role") in EXAM_QUESTION_ROLES]
+    if exams:
+        def exam_rank(record):
+            item = record[1]
+            year = item.get("year")
+            return (item["role"] == "Questions_and_Solutions" or bool(item.get("paired_paths")),
+                    year if isinstance(year, int) else 0)
+
+        recent = sorted(exams, key=exam_rank, reverse=True)[:2]
+        start = int(bool(module and ordered[0][1].get("kind") == "exercise"))
+        ordered = ordered[:start] + recent + [record for record in ordered[start:] if record not in recent]
     paired, included = [], set()
     for record in ordered:
         if str(record[0]) in included:
@@ -103,7 +116,7 @@ def _select_materials(records, keywords, module, limit=12):
                 paired.append(other)
                 included.add(str(other[0]))
                 break
-    return paired[:limit]
+    return paired[:12]
 
 
 def _module_outline(records, module):
@@ -114,7 +127,10 @@ def _module_outline(records, module):
             + "\n".join(titles)[:2400] + "\n\n") if titles else ""
 
 
-def _material_excerpt(text, item, keywords, limit, module):
+def _material_excerpt(path, text, item, keywords, limit, module):
+    if {"Probability_and_Statistics", "Textbook", "07_Parameter_Estimation"}.issubset(PurePosixPath(path).parts):
+        # The textbook's OCR may use several different dots between section numbers.
+        text = re.split(r"(?m)^[ \t]*7[ \t]*[.．·][ \t]*3[ \t]+拓展例题", text, maxsplit=1)[0]
     if module and item.get("topic_spans"):
         if not isinstance(item["topic_spans"], list):
             return ""
@@ -134,6 +150,9 @@ def _material_excerpt(text, item, keywords, limit, module):
             return ""
         text = "\n\n".join(fragments)
     excerpt = _excerpts(text, keywords, limit)
+    if not excerpt and item.get("kind") == "exam" and item.get("role") in EXAM_QUESTION_ROLES:
+        # Some scanned papers preserve their question headings but damage topic words.
+        excerpt = _excerpts(text, ("填空题", "选择题", "解答题", "计算题"), limit)
     # Explicit module metadata also covers synonyms and OCR-damaged keywords.
     return excerpt or (text[:limit] if module and module in item.get("modules", []) else "")
 
@@ -198,14 +217,26 @@ def _github_records(prefix):
             and item.get("type") == "blob" and _library_path(item.get("path"), prefix)}
 
 
-def load_github_materials(subject, mode, keywords, log=print, chapter=None):
+def load_course_materials(subject, mode, keywords, log=print, chapter=None):
+    """Give each module up to three attempts to obtain relevant GitHub material."""
     prefix = ("Course" if mode == "总结知识点" else "Practice") + "/" + SUBJECT_DIRS[subject]
-    try:
-        records = _github_records(prefix)
-    except (OSError, ValueError) as error:
-        log(f"GitHub 资料索引读取失败：{error}；尝试本地资料或后续参考。")
-        return ""
     module = _module_key(subject, chapter)
+    for attempt in range(1, GITHUB_ATTEMPTS + 1):
+        try:
+            return _read_github_materials(prefix, keywords, module, log)
+        except GITHUB_READ_ERRORS as error:
+            if attempt == GITHUB_ATTEMPTS:
+                log(f"GitHub 资料读取尝试 {GITHUB_ATTEMPTS} 次均失败（{error}）。")
+                return ""
+            log(f"GitHub 资料读取失败（第 {attempt}/{GITHUB_ATTEMPTS} 次），正在重试。")
+            time.sleep(0.5 * attempt)
+
+
+def _read_github_materials(prefix, keywords, module, log):
+    records = _github_records(prefix)
+    if not records:
+        log(f"GitHub 上的 Assistant_course/{prefix} 暂无已上传的资料正文。")
+        return ""
     candidates = _select_materials(records, keywords, module)
     indexed = any(item.get("kind") == "textbook_section" for _, item in candidates)
     limit = min(2600, 12000 // max(1, len(candidates))) if indexed else 2600
@@ -213,14 +244,16 @@ def load_github_materials(subject, mode, keywords, log=print, chapter=None):
     def read(record):
         path, item = record
         try:
-            return path, item, _material_excerpt(_github_text(path), item, keywords, limit, module)
-        except (OSError, ValueError):
-            return path, item, ""
+            return path, item, _material_excerpt(path, _github_text(path), item, keywords, limit, module), None
+        except GITHUB_READ_ERRORS as error:
+            return path, item, "", error
 
-    parts, remaining = [], 12000
+    parts, remaining, read_failure = [], 12000, None
     # Bounded parallel reads avoid serial network waits without fetching the whole library.
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for path, item, excerpt in pool.map(read, candidates):
+        for path, item, excerpt, error in pool.map(read, candidates):
+            if error is not None and not (isinstance(error, urllib.error.HTTPError) and error.code == 404):
+                read_failure = error
             if len(excerpt.strip()) < 80 or remaining <= 0 or len(parts) >= (12 if indexed else 7):
                 continue
             excerpt = excerpt[:remaining]
@@ -229,168 +262,8 @@ def load_github_materials(subject, mode, keywords, log=print, chapter=None):
             remaining -= len(excerpt)
     if parts:
         log(f"已从 GitHub Assistant_course/{prefix} 读取 {len(parts)} 份相关文本节选，无需下载资料包。")
+    elif read_failure is not None:
+        raise read_failure
     else:
-        log(f"GitHub Assistant_course/{prefix} 未取得相关正文，尝试本地资料或后续参考。")
+        log(f"GitHub Assistant_course/{prefix} 未取得相关正文。")
     return _module_outline(records, module) + "\n\n".join(parts) if parts else ""
-
-
-def load_course_materials(subject, mode, keywords, log=print, root=None, chapter=None):
-    """Default to the public library; explicit local overrides and offline fallback remain available."""
-    if root is not None or os.environ.get("COURSE_SKILL_LIBRARY"):
-        return _load_local_materials(subject, mode, keywords, log=log, root=root, chapter=chapter)
-    return (load_github_materials(subject, mode, keywords, log=log, chapter=chapter)
-            or _load_local_materials(subject, mode, keywords, log=log, chapter=chapter))
-
-
-def _load_local_materials(subject, mode, keywords, log=print, root=None, chapter=None):
-    """Summary reads Course only; practice reads Practice only. Index paths stay in that subject."""
-    root = Path(root).resolve() if root is not None else library_root()
-    category = "Course" if mode == "总结知识点" else "Practice"
-    folder = (root / category / SUBJECT_DIRS[subject]).resolve()
-    if not folder.is_relative_to(root) or not folder.is_dir():
-        log(f"资料库暂无 {category}/{SUBJECT_DIRS[subject]}，继续使用后续参考。")
-        return ""
-    records, archives = {}, set()
-    index = folder / "index.json"
-    if index.is_file():
-        try:
-            data = json.loads(index.read_text(encoding="utf-8-sig"))
-            items = data.get("items", [])
-            if not isinstance(items, list):
-                raise ValueError("items 应为资料列表")
-            archives = {(root / item["path"]).resolve() for item in data.get("originals", [])
-                        if isinstance(item, dict) and isinstance(item.get("path"), str)}
-            for item in items:
-                if not isinstance(item, dict) or not isinstance(item.get("path"), str):
-                    continue
-                path = (root / item["path"]).resolve()
-                if path.is_relative_to(folder) and path.suffix.lower() in (".md", ".txt") and path.is_file():
-                    records[path] = item
-        except (OSError, ValueError, AttributeError) as error:
-            log(f"资料索引不可用，改为按正文查找：{error}")
-    # Also include unindexed user additions; do not read source manifests as content.
-    for path in folder.rglob("*"):
-        if "Chapters" in path.relative_to(folder).parts:
-            continue
-        if path.suffix.lower() not in (".md", ".txt") or path.name.lower() in ("readme.md", "license.txt", "contents.md"):
-            continue
-        path = path.resolve()
-        if path.is_relative_to(folder) and path.is_file() and path not in archives:
-            records.setdefault(path, {})
-
-    module = _module_key(subject, chapter)
-    candidates = _select_materials(records, keywords, module, limit=None)
-    indexed = any(item.get("kind") == "textbook_section" for _, item in candidates)
-    if indexed:
-        candidates = candidates[:12]
-    limit = min(2600, 12000 // max(1, len(candidates))) if indexed else 2600
-    parts, remaining = [], 12000
-    for path, item in candidates:
-        if remaining <= 0 or len(parts) >= (12 if indexed else 7):
-            break
-        try:
-            # Study files are plain text. Cap unusually large files and prompt fragments.
-            with path.open(encoding="utf-8-sig", errors="replace") as source:
-                text = source.read(2_000_000)
-        except OSError:
-            continue
-        excerpt = _material_excerpt(text, item, keywords, min(limit, remaining), module)
-        if len(excerpt.strip()) < 80:
-            continue
-        quality = item.get("quality", "未校订文本")
-        parts.append(f"【本地资料：{path.relative_to(root).as_posix()}；质量：{quality}】\n{excerpt}")
-        remaining -= len(excerpt)
-    if not parts:
-        log(f"资料库 {category}/{SUBJECT_DIRS[subject]} 未找到本模块相关正文，使用后续参考。")
-        return ""
-    log(f"已读取 {category}/{SUBJECT_DIRS[subject]} 的 {len(parts)} 份相关文本节选。")
-    return _module_outline(records, module) + "\n\n".join(parts)
-
-
-class _Links(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.links = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "a":
-            href = dict(attrs).get("href", "")
-            if href:
-                self.links.append(href)
-
-
-def _ocw_read(url, limit=6_000_000):
-    if urllib.parse.urlparse(url).hostname != "ocw.mit.edu":
-        raise ValueError("仅从 MIT OCW 官网读取补充习题。")
-    request = urllib.request.Request(url, headers={"User-Agent": "CourseSkill/1.0 (study material reader)"})
-    with urllib.request.urlopen(request, timeout=10) as response:
-        if urllib.parse.urlparse(response.url).hostname != "ocw.mit.edu":
-            raise ValueError("MIT OCW 资料跳转至其他站点，已跳过。")
-        data = response.read(limit + 1)
-    if len(data) > limit:
-        raise ValueError("MIT OCW 单份资料过大，已跳过。")
-    return data
-
-
-def load_complex_practice(keywords, log=print):
-    """Fallback: discover OCW exercise PDFs, extract in memory, and keep relevant text only."""
-    terms = list(keywords)
-    translations = {"复数": "complex", "辐角": "argument", "解析函数": "analytic", "C-R": "Cauchy-Riemann",
-                    "调和": "harmonic", "保形": "conformal", "复积分": "integral", "柯西": "Cauchy",
-                    "原函数": "antiderivative", "幂级数": "power series", "泰勒": "Taylor", "洛朗": "Laurent",
-                    "留数": "residue", "奇点": "singular", "极点": "pole", "傅里叶": "Fourier",
-                    "拉普拉斯": "Laplace", "卷积": "convolution"}
-    terms.extend(value for key, value in translations.items() if any(key in word for word in keywords))
-    try:
-        import fitz
-        page = OCW_COURSE + "pages/problem-sets-and-solutions/"
-        parser = _Links()
-        parser.feed(_ocw_read(page).decode("utf-8"))
-        resources = list(dict.fromkeys(urllib.parse.urljoin(page, href) for href in parser.links
-                                      if "/resources/" in href and "ps" in href.lower()))
-        # Verified 18.04 problem-set syllabus: 1 numbers, 2 analytic, 3/4 integrals,
-        # 5 harmonic, 6 series/residues, 7 real integrals, 8/9 conformal/argument principle.
-        topics = " ".join(terms).casefold()
-        preferred = []
-        for words, numbers in ((("complex", "argument"), (1,)),
-                               (("analytic", "harmonic", "conformal"), (2, 5, 8)),
-                               (("cauchy", "antiderivative", "integral"), (3, 4)),
-                               (("series", "taylor", "laurent"), (6,)),
-                               (("residue", "singular", "pole"), (7, 6, 9))):
-            if any(word in topics for word in words):
-                preferred.extend(n for n in numbers if n not in preferred)
-
-        def priority(url):
-            match = re.search(r"pset(\d+)", url)
-            number = int(match[1]) if match else None
-            return (preferred.index(number) if number in preferred else len(preferred),
-                    -_score(url.replace("-", " "), terms))
-
-        resources.sort(key=priority)
-        parts, seen = [], set()
-        # Keep a question set and its solution together when available.
-        for resource in resources[:4]:
-            links = _Links()
-            links.feed(_ocw_read(resource).decode("utf-8"))
-            for href in links.links:
-                url = urllib.parse.urljoin(resource, href)
-                if not urllib.parse.urlparse(url).path.lower().endswith(".pdf") or url in seen:
-                    continue
-                seen.add(url)
-                with fitz.open(stream=_ocw_read(url), filetype="pdf") as document:
-                    if document.needs_pass or not document.permissions & fitz.PDF_PERM_COPY:
-                        continue
-                    text = "\n".join(page.get_text() for page in document)
-                excerpt = _excerpts(text, terms, 2400)
-                if excerpt:
-                    parts.append(f"【MIT OCW 实际读取；CC BY-NC-SA；仅作改编参考】{url}\n{excerpt}")
-                break
-            if len(parts) >= 2:
-                break
-        if parts:
-            log(f"已从 MIT OCW 读取 {len(parts)} 份相关习题正文；不在项目中保存 PDF。")
-            return "\n\n".join(parts)
-    except (ImportError, OSError, ValueError, RuntimeError) as error:
-        log(f"MIT OCW 补充资料读取未完成：{error}")
-    log("未取得相关 MIT OCW 习题正文，按模块范围自主设计，不声称引用网站题目。")
-    return ""

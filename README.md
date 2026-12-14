@@ -4,10 +4,11 @@ Course_Skill is a desktop study helper. Pick a subject and a topic, and it
 asks an AI to write either **study notes** or **practice papers with full
 solutions**. You get the result as a Word, PDF, Markdown, or HTML file.
 
-It currently covers two subjects:
+It currently covers three subjects:
 
 - **数学竞赛**: Chinese college math competition, non-math-major track (非数学 A 类)
 - **复变函数**: complex analysis, plus Fourier and Laplace transforms
+- **概率统计**: probability and mathematical statistics, through confidence intervals
 
 It's built for Windows and the interface is in Chinese. This README gives the
 Chinese button names along with what they mean.
@@ -37,9 +38,11 @@ minutes; later launches reuse the environment. You do not need Node.js, npm,
 or a separate frontend server to open the app. Keep the terminal open while
 you work, and press **Ctrl+C** in it to quit.
 
+The interface font is included, so users do not need to install it separately.
+
 **2. Choose what to make.**
 
-- **科目** (subject): 数学竞赛 or 复变函数
+- **科目** (subject): 数学竞赛, 复变函数, or 概率统计
 - **知识点总结** (study notes) or **题目练习** (practice papers)
 - A module (topic), or **全部模块** (all modules)
 - **输出格式** (output format): Word, PDF, MD, or HTML
@@ -79,6 +82,11 @@ no `Bearer` in front. Your key is held in memory while the app is running. It
 isn't saved to disk, so you'll need to enter it again after a restart. You pay
 your provider for usage as usual.
 
+**Official OpenAI or a gateway.** GPT API calls use OpenAI's official endpoint
+by default. To use a gateway, set `OPENAI_BASE_URL` to its API base URL; it must
+support the Responses API. Use the key and model ID provided by that service.
+Codex CLI follows the provider and login settings in the user's Codex configuration.
+
 **ChatGPT CLI.** Click **一键配置环境**, which can install Node.js and Codex CLI
 for you on Windows. Then log in once from a terminal:
 
@@ -112,6 +120,7 @@ Each run produces **two papers**, then the answers and worked solutions.
 | --- | --- |
 | 数学竞赛 | 5 fill-in-the-blank + 5 full-solution questions |
 | 复变函数 | 5 fill-in-the-blank + 5 multiple-choice + 4 full-solution questions |
+| 概率统计 | 5 fill-in-the-blank + 5 multiple-choice + 7 full-solution questions |
 
 The app remembers every question it has given you for each module. These are
 stored in `local_practice/`. A new question that's too close to an old one gets
@@ -124,7 +133,7 @@ whether to keep that paper anyway (保留) or throw it away (放弃).
 To add an older paper to this history so future papers avoid its questions:
 
 ```sh
-python skills/Common/scripts/check_practice.py "paper.md" --chapter "模块一：极限与连续" --record
+python skills/common/scripts/check_practice.py "paper.md" --chapter "模块一：极限与连续" --record
 ```
 
 > **Always check the maths yourself.** The app makes sure the papers have the
@@ -147,13 +156,24 @@ python skills/Common/scripts/check_practice.py "paper.md" --chapter "模块一�
 complex integration, series, residues, Fourier transforms, Laplace transforms,
 and a comprehensive review.
 
+**概率统计** has 7 modules: events and probability, conditional probability and
+independence, univariate distributions, multivariate distributions, moments and
+limit theorems, statistical inference, and a comprehensive review. The current
+scope ends at textbook section 7.2 (confidence intervals).
+
 **全部模块** (all modules) runs the modules one after another. It makes one
 document per module and skips the comprehensive module, which you have to pick
 on its own. The one exception is 数学竞赛 practice papers, where the
 comprehensive module is included.
 
-The progress bar shows which step you're on. It isn't a time estimate. It will
-often sit still while the AI is writing.
+The progress bar shows which step you're on. It isn't a time estimate and may
+stay at the same percentage while the AI writes. Codex CLI/GUI and API generation
+(including Codex and DeepSeek) report their activity and elapsed waiting time
+every 10 minutes; completed steps still update immediately. These local notices
+do not make extra AI requests. The CLI uses the reasoning settings
+in your Codex configuration; higher settings can take substantially longer.
+CLI calls have a 1200-second default timeout, and their child processes are
+stopped if that limit is reached.
 
 ## Output formats
 
@@ -187,25 +207,20 @@ with, here's the order it uses things:
    whole book. Scanned books get OCR'd on Windows. The first run on a big book
    can take several minutes, but the result is cached, so you only wait once.
    If OCR fails, add the Chinese language pack in Windows Settings.
-2. **The shared course library.** The app pulls short, relevant excerpts from the
-   public [Assistant_course](https://github.com/Lyric-zephyr/Assistant_course)
-   repository automatically. You don't need to download it. If GitHub can't be
-   reached, it looks for an `Assistant_course/` folder next to this project.
-   You can also point `COURSE_SKILL_LIBRARY` at a local copy.
+2. **The shared course library.** All subjects read relevant excerpts from
+   [Assistant_course on GitHub](https://github.com/Lyric-zephyr/Assistant_course).
+   If a GitHub read fails, the app makes up to three attempts per module.
 3. **The AI's own knowledge** fills in whatever's left.
 
-Practice papers draw first on past exam papers and exercises in the course
-library, then on public sources such as past competition papers and MIT
-OpenCourseWare. If the AI couldn't find any real source material, the paper is
-marked as **simulated practice** (模拟练习). See the
-[source-access notes](skills/Mathematics_Competition/references/source_access.md)
-for details.
+Practice papers draw on past exams and exercises from the GitHub library. If
+no relevant material is available, the AI writes original simulated questions.
+Knowledge summaries can use any available PDF excerpts and the AI's own knowledge.
 
 To clear the textbook cache, delete `local_textbook/.ocr-cache/`. To re-read just
 one book:
 
 ```sh
-python skills/Common/scripts/extract_pdf.py "textbook.pdf" --refresh --output textbook.txt
+python skills/common/scripts/extract_pdf.py "textbook.pdf" --refresh --output textbook.txt
 ```
 
 ## Troubleshooting
@@ -217,6 +232,7 @@ python skills/Common/scripts/extract_pdf.py "textbook.pdf" --refresh --output te
 | Automatic dependency installation fails | Check the terminal output, internet connection, and write permission for the project folder, then run `main.py` again |
 | Something says a tool is missing | Choose your AI and output format, then click **一键配置环境** |
 | Codex CLI isn't logged in | Run `codex login`, then run setup again |
+| Codex times out after 1200 seconds | The single AI call exceeded 20 minutes. Waiting notices appear every 10 minutes; high reasoning settings can take longer. Adjust `--timeout` when running the adapter directly, or try another available model or method |
 | No models show up | Check your key and provider. You can also type the model ID by hand |
 | The API refuses the request | Check your key, your account balance, and that your account can use that model |
 | An error mentions `latin-1` or bad characters in the key | Copy the key again and paste only the key, with no label, quotes, or `Bearer` |
@@ -233,14 +249,15 @@ edit them. Your changes apply the next time you generate something.
 
 | File | Controls |
 | --- | --- |
-| [skills/Common/SKILL.md](skills/Common/SKILL.md) | Rules for both subjects: formatting, source priority, notes and practice |
-| [Mathematics_Competition/SKILL.md](skills/Mathematics_Competition/SKILL.md) | Competition scope, question types, difficulty |
-| [Complex_Analysis/SKILL.md](skills/Complex_Analysis/SKILL.md) | Complex analysis modules and paper layout |
-| [knowledge_summary.md](skills/Common/references/knowledge_summary.md) | How study notes are structured |
-| [problem_set.md](skills/Mathematics_Competition/references/problem_set.md) | How practice papers are structured |
-| [references/modules/](skills/Mathematics_Competition/references/modules/) | What each competition module covers |
-| [document.html](skills/Common/assets/web/document.html) | PDF and HTML styling |
-| [template.tex](skills/Common/assets/template.tex) | LaTeX PDF styling |
+| [skills/common/SKILL.md](skills/common/SKILL.md) | Rules for all subjects: formatting, source priority, notes and practice |
+| [mathematics_competition/SKILL.md](skills/mathematics_competition/SKILL.md) | Competition scope, question types, difficulty |
+| [complex_analysis/SKILL.md](skills/complex_analysis/SKILL.md) | Complex analysis modules and paper layout |
+| [probability_theory/SKILL.md](skills/probability_theory/SKILL.md) | Probability/statistics scope, modules and paper layout |
+| [knowledge_summary.md](skills/common/references/knowledge_summary.md) | How study notes are structured |
+| [problem_set.md](skills/mathematics_competition/references/problem_set.md) | How practice papers are structured |
+| [references/modules/](skills/mathematics_competition/references/modules/) | What each competition module covers |
+| [document.html](skills/common/assets/web/document.html) | PDF and HTML styling |
+| [template.tex](skills/common/assets/template.tex) | LaTeX PDF styling |
 
 <details>
 <summary><strong>Advanced: command line and environment variables</strong></summary>
@@ -283,7 +300,7 @@ Other launch options:
 - `python main.py --no-browser` starts the server without opening a browser.
 - `python adapters/pdf_export.py "output/notes.md" --engine latex` exports a PDF
   with LaTeX.
-- `python skills/Mathematics_Competition/scripts/scrape_cmathc.py --refresh`
+- `python skills/mathematics_competition/scripts/scrape_cmathc.py --refresh`
   rebuilds the index of past competition papers. Add `--download-all` to try
   downloading every one of them.
 

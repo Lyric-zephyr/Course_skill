@@ -5,7 +5,7 @@ description: 面向全国大学生数学竞赛非数学 A 类，按六个知识�
 
 # 数学竞赛
 
-读取同级 [Common](../Common/SKILL.md) 的共同排版、资料规则与当前任务规则，再读本目录 `references/modules/` 的对应模块边界。资料库使用 [Assistant_course](https://github.com/Lyric-zephyr/Assistant_course) 中的 `Mathematics_Competition`，默认按需在线读取，不混入复变函数题。
+读取同级 [Common](../common/SKILL.md) 的共同排版、资料规则与当前任务规则，再读本目录 `references/modules/` 的对应模块边界。资料库使用 [Assistant_course](https://github.com/Lyric-zephyr/Assistant_course) 中的 `Mathematics_Competition`，默认按需在线读取，不混入复变函数题。
 
 ## 总结模式
 
@@ -13,4 +13,4 @@ description: 面向全国大学生数学竞赛非数学 A 类，按六个知识�
 
 ## 练习模式
 
-读取 [数竞题型与难度](references/Problem_set.md)。全部模块生成七份，单独综合需跨章组合。排版、先题后答、改编说明与避重遵守共同规则。
+读取 [数竞题型与难度](references/problem_set.md)。全部模块生成七份，单独综合需跨章组合。排版、先题后答、改编说明与避重遵守共同规则。

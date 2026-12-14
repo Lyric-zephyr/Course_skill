@@ -45,7 +45,7 @@ jobs:
           from pathlib import Path
 
           sources = [Path("main.py")]
-          for directory in ("adapters", "launcher", "skills/Common/scripts", "skills/Mathematics_Competition/scripts"):
+          for directory in ("adapters", "launcher", "skills/common/scripts", "skills/mathematics_competition/scripts"):
               sources.extend(sorted(Path(directory).rglob("*.py")))
           for path in sources:
               compile(path.read_text(encoding="utf-8-sig"), str(path), "exec")
@@ -59,10 +59,10 @@ jobs:
           scripts = (
               "adapters/run.py",
               "adapters/pdf_export.py",
-              "skills/Common/scripts/extract_pdf.py",
-              "skills/Common/scripts/compile_latex.py",
-              "skills/Common/scripts/check_practice.py",
-              "skills/Mathematics_Competition/scripts/scrape_cmathc.py",
+              "skills/common/scripts/extract_pdf.py",
+              "skills/common/scripts/compile_latex.py",
+              "skills/common/scripts/check_practice.py",
+              "skills/mathematics_competition/scripts/scrape_cmathc.py",
           )
           for script in scripts:
               result = subprocess.run(

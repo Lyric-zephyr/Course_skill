@@ -7,11 +7,9 @@ local_textbook/.ocr-cache/*
 !local_textbook/.ocr-cache/.gitkeep
 local_problems/*
 !local_problems/.gitkeep
-local_practice/*
-!local_practice/.gitkeep
-!local_practice/Complex_Analysis/
-local_practice/Complex_Analysis/*
-!local_practice/Complex_Analysis/.gitkeep
+local_practice/**
+!local_practice/**/
+!local_practice/**/.gitkeep
 output/*
 !output/.gitkeep
 

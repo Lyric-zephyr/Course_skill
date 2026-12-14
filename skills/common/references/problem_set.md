@@ -10,4 +10,4 @@
 
 跨次历史在 `local_practice/`，不同科目隔离；更换 AI 或输出格式仍使用同一模块历史。工具检查题干、数值/字母变体与文本高度相似，不能声称保证数学语义绝对无重复。最多生成三轮，不合格则报告，保留已生成正文供检查。
 
-独立运行 `python skills/Common/scripts/Check_practice.py 练习.md --chapter "模块名"` 检查，加 `--record` 登记。排版执行 `formatting.md`，两套与答案标题居中；解析中的重点文字加粗，难度标签不缩进。
+独立运行 `python skills/common/scripts/check_practice.py 练习.md --chapter "模块名"` 检查，加 `--record` 登记。排版执行 `formatting.md`，两套与答案标题居中；解析中的重点文字加粗，难度标签不缩进。

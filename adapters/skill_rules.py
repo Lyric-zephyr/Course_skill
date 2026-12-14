@@ -9,8 +9,17 @@ else:
     from pdf_export import DOCUMENT_PARTS, normalize_document
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent / "skills"
-COMMON_DIR = SKILL_ROOT / "Common"
-SUBJECT_DIRS = {"数学竞赛": "Mathematics_Competition", "复变函数": "Complex_Analysis"}
+COMMON_DIR = SKILL_ROOT / "common"
+SUBJECT_DIRS = {
+    "数学竞赛": "Mathematics_Competition",
+    "复变函数": "Complex_Analysis",
+    "概率统计": "Probability_and_Statistics",
+}
+SUBJECT_SKILL_DIRS = {
+    "数学竞赛": "mathematics_competition",
+    "复变函数": "complex_analysis",
+    "概率统计": "probability_theory",
+}
 MODULE_RULES = {
     "模块一：极限与连续": ("01_limit.md", ("极限", "连续", "间断点")),
     "模块二：一元微分学": ("02_diff1.md", ("导数", "微分", "中值定理")),
@@ -31,8 +40,21 @@ COMPLEX_MODULE_RULES = {
     "模块七：拉普拉斯之变换": ("07_laplace.md", ("拉普拉斯", "Laplace", "收敛域", "初值")),
     "模块八：综合总结与实战": ("08_comprehensive.md", ("复数", "解析", "积分", "级数", "留数", "傅里叶", "拉普拉斯")),
 }
-SUBJECT_MODULES = {"数学竞赛": MODULE_RULES, "复变函数": COMPLEX_MODULE_RULES}
-ALL_MODULE_RULES = {**MODULE_RULES, **COMPLEX_MODULE_RULES}
+PROBABILITY_MODULE_RULES = {
+    "模块一：随机事件与概率": ("01_events_and_probability.md", ("随机事件", "样本空间", "事件运算", "古典概率", "几何概率", "排列", "组合")),
+    "模块二：条件概率与独立": ("02_conditional_probability.md", ("条件概率", "乘法定理", "全概率", "贝叶斯", "独立性", "二项概率")),
+    "模块三：一维变量及分布": ("03_univariate_distributions.md", ("离散型", "连续型", "分布函数", "概率密度", "正态分布", "随机变量函数")),
+    "模块四：多维变量及分布": ("04_multivariate_distributions.md", ("多维随机变量", "联合分布", "边缘分布", "条件分布", "联合密度", "随机变量变换")),
+    "模块五：数字特征与极限": ("05_moments_and_limit_theorems.md", ("数学期望", "方差", "协方差", "相关系数", "大数定律", "中心极限定理")),
+    "模块六：数理统计与推断": ("06_statistical_inference.md", ("抽样分布", "统计量", "参数估计", "矩估计", "极大似然", "区间估计", "置信区间")),
+    "模块七：综合复习与模拟": ("07_comprehensive.md", ("随机事件", "条件概率", "分布函数", "联合分布", "数学期望", "中心极限定理", "抽样分布", "参数估计", "置信区间")),
+}
+SUBJECT_MODULES = {
+    "数学竞赛": MODULE_RULES,
+    "复变函数": COMPLEX_MODULE_RULES,
+    "概率统计": PROBABILITY_MODULE_RULES,
+}
+ALL_MODULE_RULES = {chapter: rule for modules in SUBJECT_MODULES.values() for chapter, rule in modules.items()}
 
 
 # Disjoint topic groups keep complete summaries without repeating basic/core formulas.
@@ -51,6 +73,13 @@ SUMMARY_TOPICS = dict(zip(ALL_MODULE_RULES, (
     ("零点与孤立奇点分类、留数计算与留数定理", "实积分与主值应用、轮廓估计及教材覆盖的辐角原理和 Rouché 定理"),
     ("傅里叶积分与变换定义、存在条件、变换性质", "逆变换与卷积、广义函数基础及变换应用"),
     ("单边拉普拉斯变换、收敛域、基本性质与变换表", "逆变换、部分分式与卷积、微分方程初值问题"),
+    (),
+    ("随机试验、样本空间、事件的关系与运算", "概率公理及性质、计数、古典概型与几何概型"),
+    ("条件概率、乘法公式、全概率和贝叶斯公式", "事件独立与互斥的区别、重复独立试验与二项概率"),
+    ("一维随机变量、分布函数、离散型和连续型常用分布", "一维随机变量函数的分布、单调与分段变换"),
+    ("联合分布、边缘分布、条件分布及独立性", "多维随机变量函数的分布、支持域及积分范围"),
+    ("期望、方差、矩、协方差、相关系数与切比雪夫不等式", "大数定律、中心极限定理及正态近似"),
+    ("总体、样本、统计量及常用抽样分布", "点估计、矩估计、极大似然估计及估计量评价", "区间估计、置信水平和教材第 7.2 节的置信区间"),
     (),
 )))
 
@@ -73,16 +102,17 @@ def batch_chapters(subject, mode):
 
 
 def practice_sections(subject):
-    if subject == "复变函数":
-        return (("一、填空题", range(1, 6)), ("二、选择题", range(6, 11)), ("三、解答题", range(11, 15)))
-    return (("一、填空题", range(1, 6)), ("二、解答题", range(6, 11)))
+    if subject == "数学竞赛":
+        return (("一、填空题", range(1, 6)), ("二、解答题", range(6, 11)))
+    end = {"复变函数": 15, "概率统计": 18}[subject]
+    return (("一、填空题", range(1, 6)), ("二、选择题", range(6, 11)), ("三、解答题", range(11, end)))
 
 
 def build_prompt(mode, chapter, context, log=print):
     if mode not in ("总结知识点", "练习"):
         raise ValueError(f"未知任务模式：{mode}")
     subject = subject_for_chapter(chapter)
-    skill = SKILL_ROOT / SUBJECT_DIRS[subject]
+    skill = SKILL_ROOT / SUBJECT_SKILL_DIRS[subject]
     filename, keywords = ALL_MODULE_RULES[chapter]
     general = "knowledge_summary.md" if mode == "总结知识点" else "problem_set.md"
     entry = (skill / "SKILL.md").read_text(encoding="utf-8")
@@ -96,24 +126,22 @@ def build_prompt(mode, chapter, context, log=print):
         paths.append(skill/"references/problem_set.md")
     rules = "\n\n".join([common, selected]+[path.read_text(encoding="utf-8") for path in paths])
     if __package__:
-        from .course_sources import load_course_materials, load_complex_practice
+        from .course_sources import load_course_materials
     else:
-        from course_sources import load_course_materials, load_complex_practice
+        from course_sources import load_course_materials
     library = load_course_materials(subject, mode, keywords, log=log, chapter=chapter)
     if mode == "总结知识点":
         references = "【用户 PDF 教材（最高优先）】\n"+context+"\n\n【Assistant_course 课程库（次优先）】\n"+library
+        if not library:
+            log("本模块使用已取得的教材与 AI 知识生成总结。")
     else:
-        if library:
-            extra = ""
-        elif subject == "复变函数":
-            extra = load_complex_practice(keywords, log=log)
-        else:
-            if __package__:
-                from .problem_sources import load_practice_sources
-            else:
-                from problem_sources import load_practice_sources
-            extra = load_practice_sources(chapter, keywords, log=log)
-        references = "【Assistant_course 习题库（优先改编）】\n"+library+"\n\n【补充网站实际读取正文】\n"+extra+"\n\n【用户教材补充】\n"+context[:6000]
+        references = "【Assistant_course 习题库（优先改编）】\n"+library+"\n\n【用户教材补充】\n"+context[:6000]
+        if not library:
+            log("本模块使用原创模拟题。")
+    if not library:
+        references += "\n\n【资料状态】本次未取得 GitHub 参考正文。依据科目规则、已有教材和自身知识生成，无需再联网查找。"
+        if mode == "练习":
+            references += "题目为原创模拟，按原创模拟标记。"
     return (f"任务：【{mode}】，章节：【{chapter}】，科目：【{subject}】。"
             f"\n\n【技能规则】\n{rules}\n\n【参考资料】\n{references}")
 

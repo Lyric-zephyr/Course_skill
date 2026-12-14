@@ -11,10 +11,10 @@ import urllib.request
 
 if __package__:
     from .skill_rules import ALL_MODULE_RULES, SUBJECT_MODULES, SUMMARY_TOPICS, subject_for_chapter, build_prompt
-    from .task_progress import report_progress
+    from .task_progress import report_progress, waiting_activity
 else:
     from skill_rules import ALL_MODULE_RULES, SUBJECT_MODULES, SUMMARY_TOPICS, subject_for_chapter, build_prompt
-    from task_progress import report_progress
+    from task_progress import report_progress, waiting_activity
 
 
 MODELS = json.loads((Path(__file__).resolve().parent.parent / "models.json").read_text(encoding="utf-8"))
@@ -25,6 +25,7 @@ API_SETTINGS = {
 }
 RUN_MODES = {"codex": ("GUI", "CLI", "API"), "dsh": ("API",), "doubao": ("API",)}
 PROVIDER_NAMES = {"codex": "Codex", "dsh": "DeepSeek (DSH)", "doubao": "豆包"}
+API_USER_AGENT = "CourseSkill/1.0"
 # 本进程内所有 API 调用的 token 累计，随生成结果一起报告。
 USAGE = {"input": 0, "output": 0, "calls": 0}
 
@@ -60,7 +61,9 @@ def validate_api_configuration(provider, key=None, model=None, require_model=Tru
 def list_api_models(provider, key, timeout=15):
     """读取账号可见模型，不发送生成请求；实际权限仍由服务商决定。"""
     key, _, base_url = validate_api_configuration(provider, key=key, require_model=False)
-    request = urllib.request.Request(base_url + "/models", headers={"Authorization": f"Bearer {key}"})
+    request = urllib.request.Request(
+        base_url + "/models", headers={"Authorization": f"Bearer {key}", "User-Agent": API_USER_AGENT},
+    )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             result = json.load(response)
@@ -122,10 +125,10 @@ def generate_api(provider, prompt, model=None, timeout=1200):
         payload = {"model": model, "messages": [{"role": "user", "content": prompt}], "stream": False}
     request = urllib.request.Request(
         base_url + endpoint, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": API_USER_AGENT},
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with waiting_activity(f"{PROVIDER_NAMES[provider]} API 正在生成"), urllib.request.urlopen(request, timeout=timeout) as response:
             result = json.load(response)
     except urllib.error.HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
@@ -349,14 +352,14 @@ def _generate_once(provider, args, base_dir, prompt):
             from .gui_runtime import generate_gui
         else:
             from gui_runtime import generate_gui
-        return generate_gui(provider, prompt, args.timeout)
+        with waiting_activity(f"{PROVIDER_NAMES[provider]} GUI 正在生成", prefix="[GUI]"):
+            return generate_gui(provider, prompt, args.timeout)
 
     backend = shutil.which("codex")
     if not backend:
         raise FileNotFoundError("找不到 codex 命令，请先安装并登录 Codex CLI。")
-    command = [backend, "exec", "--model", args.cli_model, "--sandbox", "read-only", "--skip-git-repo-check", "-"]
-    result = subprocess.run(
-        command, input=prompt, cwd=Path(base_dir), capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=args.timeout, check=True,
-    )
-    return result.stdout.strip()
+    if __package__:
+        from .cli_runtime import generate_cli
+    else:
+        from cli_runtime import generate_cli
+    return generate_cli(backend, args.cli_model, prompt, base_dir, args.timeout)

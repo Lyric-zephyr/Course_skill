@@ -28,7 +28,7 @@ def history_file(chapter, directory=HISTORY_DIR):
         raise ValueError("练习避重需要指定有效模块。")
     directory = Path(directory)
     if subject_for_chapter(chapter) != "数学竞赛":
-        directory /= SUBJECT_DIRS[subject_for_chapter(chapter)]
+        directory /= SUBJECT_DIRS[subject_for_chapter(chapter)].lower()
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / Path(ALL_MODULE_RULES[chapter][0]).with_suffix(".json")
     with path.with_suffix(".lock").open("a+b") as lock:
